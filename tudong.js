@@ -11,28 +11,27 @@ const API_URLS = [
   "https://script.google.com/macros/s/AKfycbxwdgDe8EkfxYGlxv03cSCmSFmJ2cCb2OiJxv02vyDLOqYAm7NsSzFDtr8HDWA0LvXOOg/exec"
 ];
 
-const WRITE_API_URL = API_URLS[0]; // Cố định API 1 cho các thao tác ghi để tránh xung đột
+const DELETE_API_URL = API_URLS[0]; // Cố định 1 API cho lệnh delete để an toàn chỉ số dòng
 const API_KEY = "DINH_TRUONG_2K3";
-const INTERVAL_MS = 1000; // 1 giây / API khi chạy tự động
-const CLIENT_CACHE_TTL_MS = 30000; // Thời gian sống cache phía client: 30 giây
-const STORAGE_PREFIX = "TUDONG_API_CACHE_V1:";
+const INTERVAL_MS = 1000; // 1 giây / API khi chạy get_multiple liên tục
+const CLIENT_CACHE_TTL_MS = 30000; // Cache 30s phía client
+const STORAGE_PREFIX = "TUDONG_API_CACHE_V2:";
+const DEFAULT_SHEETS = ["Thanh toán", "Ngân hàng", "TaiKhoan"];
 
-const DEFAULT_LOOP_PAYLOAD = {
-  api_key: API_KEY,
-  action: "get",
-  sheet: "Sheet1"
-};
-
-const READ_ACTIONS = new Set(["get", "get_multiple", "check"]);
+// Các lệnh chọn ngẫu nhiên 1 trong 10 API
+const RANDOM_API_ACTIONS = new Set(["add", "edit", "check", "add_id"]);
+const CACHEABLE_ACTIONS = new Set(["get", "get_multiple"]);
 const SYSTEM_KEYS = new Set([
   "api_key", "action", "sheet", "sheets",
   "return_sheets", "return_data", "data", "row", "id"
 ]);
 
 const memoryCache = new Map();
-let currentReadIndex = 0;
+let currentLoopIndex = 0;
 let timerId = null;
 let isRunning = false;
+let activeSheets = [...DEFAULT_SHEETS];
+let onSyncCallback = null;
 
 function hasLocalStorage() {
   try {
@@ -140,42 +139,70 @@ function invalidateCache(sheetName = "") {
   }
 }
 
-function pickTargetApi(isReadAction) {
-  if (isReadAction) {
-    const apiNumber = currentReadIndex + 1;
-    const url = API_URLS[currentReadIndex];
-    currentReadIndex = (currentReadIndex + 1) % API_URLS.length;
-    return { url, apiNumber };
-  }
-  const writeIndex = API_URLS.indexOf(WRITE_API_URL);
+function pickRandomApi() {
+  const idx = Math.floor(Math.random() * API_URLS.length);
   return {
-    url: WRITE_API_URL,
-    apiNumber: writeIndex >= 0 ? writeIndex + 1 : 1
+    url: API_URLS[idx],
+    apiNumber: idx + 1
   };
 }
 
-async function callApi(rawPayload = {}, { forceRefresh = false } = {}) {
+function pickNextLoopApi() {
+  const apiNumber = currentLoopIndex + 1;
+  const url = API_URLS[currentLoopIndex];
+  currentLoopIndex = (currentLoopIndex + 1) % API_URLS.length;
+  return { url, apiNumber };
+}
+
+function pickApiForAction(action, forcedApi = null) {
+  if (forcedApi) {
+    return forcedApi;
+  }
+  if (action === "get_multiple") {
+    return pickNextLoopApi();
+  }
+  if (RANDOM_API_ACTIONS.has(action)) {
+    return pickRandomApi();
+  }
+  if (action === "delete") {
+    const delIdx = API_URLS.indexOf(DELETE_API_URL);
+    return {
+      url: DELETE_API_URL,
+      apiNumber: delIdx >= 0 ? delIdx + 1 : 1
+    };
+  }
+  return pickRandomApi();
+}
+
+async function callApi(rawPayload = {}, options = {}) {
+  const {
+    forceRefresh = false,
+    forcedApi = null,
+    skipCache = false
+  } = options;
+
   const payload = {
     api_key: API_KEY,
     ...rawPayload
   };
   const action = payload.action || "add";
-  const isReadAction = READ_ACTIONS.has(action);
+  const isCacheable = CACHEABLE_ACTIONS.has(action) && !skipCache;
   const cacheKey = getCacheKey(payload);
 
-  if (isReadAction && !forceRefresh) {
+  if (isCacheable && !forceRefresh) {
     const cachedData = readFromCache(cacheKey);
     if (cachedData !== null) {
       return {
         data: cachedData,
         fromCache: true,
         apiNumber: null,
-        action
+        action,
+        elapsedMs: 0
       };
     }
   }
 
-  const { url, apiNumber } = pickTargetApi(isReadAction);
+  const { url, apiNumber } = pickApiForAction(action, forcedApi);
   const startTime = Date.now();
 
   const res = await fetch(url, {
@@ -193,9 +220,9 @@ async function callApi(rawPayload = {}, { forceRefresh = false } = {}) {
   const elapsedMs = Date.now() - startTime;
 
   if (data && data.status === "success") {
-    if (isReadAction) {
+    if (isCacheable) {
       writeToCache(cacheKey, data);
-    } else {
+    } else if (action === "add" || action === "add_id" || action === "edit" || action === "delete") {
       invalidateCache(payload.sheet || "");
       if (Array.isArray(payload.return_sheets)) {
         payload.return_sheets.forEach((s) => invalidateCache(s));
@@ -219,82 +246,116 @@ function getSheet(sheet, options = {}) {
   return callApi({ action: "get", sheet }, options);
 }
 
-function getMultipleSheets(sheets, options = {}) {
+function getMultipleSheets(sheets = activeSheets, options = {}) {
   return callApi({ action: "get_multiple", sheets }, options);
 }
 
+// check: luôn chọn ngẫu nhiên 1/10 API
 function checkRows(sheet, conditions = {}, options = {}) {
-  return callApi({ action: "check", sheet, ...conditions }, options);
+  return callApi({ action: "check", sheet, ...conditions }, { ...options, skipCache: true });
 }
 
-function addRow(sheet, rowData, extra = {}) {
-  return callApi({ action: "add", sheet, ...rowData, ...extra }, { forceRefresh: true });
+// add: luôn chọn ngẫu nhiên 1/10 API
+function addRow(sheet, rowData, extra = {}, options = {}) {
+  return callApi({ action: "add", sheet, ...rowData, ...extra }, { ...options, forceRefresh: true });
 }
 
-function addIdRow(sheet, rowData, extra = {}) {
-  return callApi({ action: "add_id", sheet, ...rowData, ...extra }, { forceRefresh: true });
+// add_id: luôn chọn ngẫu nhiên 1/10 API
+function addIdRow(sheet, rowData, extra = {}, options = {}) {
+  return callApi({ action: "add_id", sheet, ...rowData, ...extra }, { ...options, forceRefresh: true });
 }
 
-function editRow(sheet, target, updates = {}, extra = {}) {
-  return callApi({ action: "edit", sheet, ...target, ...updates, ...extra }, { forceRefresh: true });
+// edit: luôn chọn ngẫu nhiên 1/10 API
+function editRow(sheet, target, updates = {}, extra = {}, options = {}) {
+  return callApi({ action: "edit", sheet, ...target, ...updates, ...extra }, { ...options, forceRefresh: true });
 }
 
-function deleteRow(sheet, target, extra = {}) {
-  return callApi({ action: "delete", sheet, ...target, ...extra }, { forceRefresh: true });
+// delete: giữ cố định 1 API để an toàn khi xóa dòng
+function deleteRow(sheet, target, extra = {}, options = {}) {
+  return callApi({ action: "delete", sheet, ...target, ...extra }, { ...options, forceRefresh: true });
 }
 
 // ==========================================
-// VÒNG LẶP CHẠY LUÂN PHIÊN 10 API (1s/API)
+// VÒNG LẶP get_multiple LIÊN TỤC 1s/API
 // ==========================================
-async function tick() {
+async function runMultipleLoopTick() {
   if (isRunning) {
-    console.warn("[tudong.js] Bỏ qua lượt do request trước chưa phản hồi xong.");
+    console.warn("[tudong.js] Bỏ qua lượt get_multiple do request trước chưa xong.");
     return;
   }
 
   isRunning = true;
   const start = Date.now();
+  const targetApi = pickNextLoopApi();
 
   try {
-    const result = await callApi(DEFAULT_LOOP_PAYLOAD);
-    const totalMs = Date.now() - start;
+    const result = await callApi(
+      { action: "get_multiple", sheets: activeSheets },
+      { forcedApi: targetApi, skipCache: true }
+    );
 
-    if (result.fromCache) {
-      console.log(`[Cache] (${totalMs}ms) action=${result.action} sheet=${DEFAULT_LOOP_PAYLOAD.sheet}`);
-    } else {
-      console.log(`[API ${result.apiNumber}] (${result.elapsedMs}ms) status=${result.data.status}`);
+    if (result.data && result.data.status === "success" && result.data.all_data) {
+      // Cập nhật cache từng sheet đơn lẻ để getSheet() dùng lại được ngay
+      Object.keys(result.data.all_data).forEach((sName) => {
+        const singleKey = getCacheKey({ action: "get", sheet: sName });
+        writeToCache(singleKey, {
+          status: "success",
+          message: "OK",
+          all_data: { [sName]: result.data.all_data[sName] }
+        });
+      });
+
+      const multiKey = getCacheKey({ action: "get_multiple", sheets: activeSheets });
+      writeToCache(multiKey, result.data);
+    }
+
+    const totalMs = Date.now() - start;
+    console.log(
+      `[get_multiple -> API ${targetApi.apiNumber}] (${totalMs}ms) sheets=${activeSheets.join(", ")}`
+    );
+
+    if (typeof onSyncCallback === "function") {
+      onSyncCallback(result);
     }
   } catch (err) {
-    console.error(`[Lỗi API] (${Date.now() - start}ms):`, err.message || err);
+    console.error(`[Lỗi get_multiple API ${targetApi.apiNumber}] (${Date.now() - start}ms):`, err.message || err);
+    if (typeof onSyncCallback === "function") {
+      onSyncCallback({ error: err, apiNumber: targetApi.apiNumber, elapsedMs: Date.now() - start });
+    }
   } finally {
     isRunning = false;
   }
 }
 
-function startRotation(customPayload = null) {
-  if (customPayload && typeof customPayload === "object") {
-    Object.assign(DEFAULT_LOOP_PAYLOAD, customPayload);
+function startMultipleLoop(sheets = DEFAULT_SHEETS, onSync = null) {
+  if (Array.isArray(sheets) && sheets.length > 0) {
+    activeSheets = [...sheets];
+  }
+  if (typeof onSync === "function") {
+    onSyncCallback = onSync;
   }
   if (timerId !== null) return;
-  console.log(`[tudong.js] Bắt đầu xoay vòng ${API_URLS.length} API (${INTERVAL_MS}ms/lượt)...`);
-  tick();
-  timerId = setInterval(tick, INTERVAL_MS);
+
+  console.log(`[tudong.js] Bắt đầu get_multiple liên tục (${INTERVAL_MS}ms/API) cho: ${activeSheets.join(", ")}`);
+  runMultipleLoopTick();
+  timerId = setInterval(runMultipleLoopTick, INTERVAL_MS);
 }
 
-function stopRotation() {
+function stopMultipleLoop() {
   if (timerId === null) return;
   clearInterval(timerId);
   timerId = null;
-  console.log("[tudong.js] Đã dừng vòng lặp tự động.");
+  console.log("[tudong.js] Đã dừng vòng lặp get_multiple.");
 }
 
-// Khởi chạy tự động
-startRotation();
+// Tự động chạy get_multiple liên tục 1s/API cho 3 sheet
+startMultipleLoop(DEFAULT_SHEETS);
 
 if (typeof window !== "undefined") {
   window.TuDongAPI = {
     API_URLS,
-    WRITE_API_URL,
+    DELETE_API_URL,
+    DEFAULT_SHEETS,
     callApi,
     getSheet,
     getMultipleSheets,
@@ -304,15 +365,16 @@ if (typeof window !== "undefined") {
     editRow,
     deleteRow,
     invalidateCache,
-    startRotation,
-    stopRotation
+    startMultipleLoop,
+    stopMultipleLoop
   };
 }
 
 if (typeof module !== "undefined" && module.exports) {
   module.exports = {
     API_URLS,
-    WRITE_API_URL,
+    DELETE_API_URL,
+    DEFAULT_SHEETS,
     callApi,
     getSheet,
     getMultipleSheets,
@@ -322,7 +384,7 @@ if (typeof module !== "undefined" && module.exports) {
     editRow,
     deleteRow,
     invalidateCache,
-    startRotation,
-    stopRotation
+    startMultipleLoop,
+    stopMultipleLoop
   };
 }
