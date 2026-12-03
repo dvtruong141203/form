@@ -54,25 +54,10 @@
       border-radius: var(--radius);
     }
 
-    .title-group h1 {
-      font-size: 18px;
-      font-weight: 700;
-      letter-spacing: 0.2px;
-    }
+    .title-group h1 { font-size: 18px; font-weight: 700; letter-spacing: 0.2px; }
+    .title-group p { font-size: 12px; color: var(--muted); margin-top: 2px; }
 
-    .title-group p {
-      font-size: 12px;
-      color: var(--muted);
-      margin-top: 2px;
-    }
-
-    .status-bar {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: 8px;
-      font-size: 12px;
-    }
+    .status-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 12px; }
 
     .badge {
       padding: 5px 10px;
@@ -85,21 +70,11 @@
       gap: 6px;
     }
 
-    .dot {
-      width: 8px;
-      height: 8px;
-      border-radius: 50%;
-      background: var(--success);
-    }
-
+    .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--success); }
     .dot.paused { background: var(--warn); }
     .dot.err { background: var(--danger); }
 
-    .tabs-row {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-    }
+    .tabs-row { display: flex; flex-wrap: wrap; gap: 8px; }
 
     button, input, select {
       font-family: inherit;
@@ -133,35 +108,12 @@
       color: #fff;
     }
 
-    .btn-primary {
-      background: linear-gradient(135deg, #0284c7, #4f46e5);
-      border: none;
-      color: #fff;
-    }
+    .btn-primary { background: linear-gradient(135deg, #0284c7, #4f46e5); border: none; color: #fff; }
+    .btn-success { background: rgba(34, 197, 94, 0.18); border-color: rgba(34, 197, 94, 0.45); color: #86efac; }
+    .btn-warn { background: rgba(245, 158, 11, 0.18); border-color: rgba(245, 158, 11, 0.45); color: #fcd34d; }
+    .btn-danger { background: rgba(239, 68, 68, 0.18); border-color: rgba(239, 68, 68, 0.45); color: #fca5a5; }
 
-    .btn-success {
-      background: rgba(34, 197, 94, 0.18);
-      border-color: rgba(34, 197, 94, 0.45);
-      color: #86efac;
-    }
-
-    .btn-warn {
-      background: rgba(245, 158, 11, 0.18);
-      border-color: rgba(245, 158, 11, 0.45);
-      color: #fcd34d;
-    }
-
-    .btn-danger {
-      background: rgba(239, 68, 68, 0.18);
-      border-color: rgba(239, 68, 68, 0.45);
-      color: #fca5a5;
-    }
-
-    .grid-2 {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
-      gap: 16px;
-    }
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 16px; }
 
     .card {
       background: var(--panel);
@@ -174,122 +126,51 @@
       gap: 12px;
     }
 
-    .card-header {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-    }
+    .card-header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+    .card-title { font-size: 14px; font-weight: 700; }
 
-    .card-title {
-      font-size: 14px;
-      font-weight: 700;
-    }
+    .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 8px; }
 
-    .form-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
-      gap: 8px;
-    }
+    .checkbox-row { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--muted); }
+    .checkbox-row input[type="checkbox"] { width: 15px; height: 15px; padding: 0; }
 
-    .checkbox-row {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      font-size: 12px;
-      color: var(--muted);
-    }
-
-    .checkbox-row input[type="checkbox"] {
-      width: 15px;
-      height: 15px;
-      padding: 0;
-    }
-
-    .toolbar {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-      align-items: center;
-      justify-content: space-between;
-    }
-
-    .toolbar-right {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-      align-items: center;
-    }
+    .toolbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; }
+    .toolbar-right { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 
     .table-wrap {
       overflow: auto;
-      max-height: 460px;
+      max-height: 440px;
       border: 1px solid var(--border);
       border-radius: 10px;
       background: rgba(11, 16, 32, 0.6);
     }
 
-    table {
-      width: 100%;
-      border-collapse: collapse;
-      font-size: 12.5px;
-      min-width: 640px;
-    }
-
-    th, td {
-      padding: 9px 11px;
-      border-bottom: 1px solid rgba(148, 163, 184, 0.12);
-      text-align: left;
-      white-space: nowrap;
-    }
-
-    th {
-      position: sticky;
-      top: 0;
-      background: #131c36;
-      color: var(--accent);
-      font-weight: 700;
-      z-index: 1;
-    }
-
+    table { width: 100%; border-collapse: collapse; font-size: 12.5px; min-width: 640px; }
+    th, td { padding: 9px 11px; border-bottom: 1px solid rgba(148, 163, 184, 0.12); text-align: left; white-space: nowrap; }
+    th { position: sticky; top: 0; background: #131c36; color: var(--accent); font-weight: 700; z-index: 1; }
     tr:hover td { background: rgba(56, 189, 248, 0.05); }
 
-    .actions-cell {
-      display: flex;
-      gap: 6px;
-    }
-
-    .btn-sm {
-      padding: 5px 8px;
-      font-size: 11.5px;
-      border-radius: 7px;
-    }
+    .actions-cell { display: flex; gap: 6px; }
+    .btn-sm { padding: 5px 8px; font-size: 11.5px; border-radius: 7px; }
 
     .log-box {
       background: #070b16;
       border: 1px solid var(--border);
       border-radius: 10px;
-      padding: 10px 12px;
+      padding: 12px;
       font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
       font-size: 12px;
-      max-height: 150px;
+      max-height: 240px;
       overflow-y: auto;
       color: #cbd5e1;
     }
 
-    .log-line { margin-bottom: 4px; }
+    .log-line { margin-bottom: 5px; line-height: 1.4; }
     .log-time { color: var(--muted); }
     .log-ok { color: #4ade80; }
     .log-err { color: #f87171; }
     .log-cache { color: #38bdf8; }
-
-    .empty-state {
-      padding: 28px;
-      text-align: center;
-      color: var(--muted);
-      font-size: 13px;
-    }
+    .empty-state { padding: 28px; text-align: center; color: var(--muted); font-size: 13px; }
 
     @media (max-width: 640px) {
       body { padding: 12px; }
@@ -381,8 +262,14 @@
 
     <div class="card">
       <div class="card-header">
-        <span class="card-title">Nhật ký API &amp; Đồng bộ</span>
-        <button class="btn-sm" onclick="clearLogs()">Xóa log</button>
+        <span class="card-title">Nhật ký hoạt động</span>
+        <div class="toolbar-right">
+          <label class="checkbox-row">
+            <input type="checkbox" id="logLoopCheckbox" checked />
+            Ghi log get_multiple
+          </label>
+          <button class="btn-sm" onclick="clearLogs()">Xóa log</button>
+        </div>
       </div>
       <div class="log-box" id="logBox"></div>
     </div>
@@ -391,6 +278,7 @@
   <script src="./tudong.js"></script>
   <script>
     const SHEETS = ["Thanh toán", "Ngân hàng", "TaiKhoan"];
+    const MAX_LOG_LINES = 200;
     let currentSheet = "Thanh toán";
     let allSheetsStore = {
       "Thanh toán": [],
@@ -410,6 +298,10 @@
       const cls = type === "ok" ? "log-ok" : type === "err" ? "log-err" : "log-cache";
       line.innerHTML = `<span class="log-time">[${timeStr}]</span> <span class="${cls}">${escapeHtml(text)}</span>`;
       logBox.prepend(line);
+
+      while (logBox.children.length > MAX_LOG_LINES) {
+        logBox.removeChild(logBox.lastElementChild);
+      }
     }
 
     function clearLogs() {
@@ -468,14 +360,22 @@
       }
     }
 
+    function summarizeBatchData(batchData) {
+      if (!batchData || typeof batchData !== "object") return "";
+      return SHEETS.map((s) => `${s}: ${(batchData[s] || []).length} dòng`).join(" | ");
+    }
+
     function handleBackgroundSync(result) {
+      if (!result || result.skipped) return;
       const dot = document.getElementById("loopDot");
-      if (result && result.error) {
+      const logLoop = document.getElementById("logLoopCheckbox")?.checked;
+
+      if (result.error) {
         dot.classList.add("err");
         const errMsg = result.error.message || String(result.error);
         if (errMsg !== lastLoggedError) {
           lastLoggedError = errMsg;
-          appendLog("err", `get_multiple API #${result.apiNumber}: ${errMsg}`);
+          appendLog("err", `get_multiple API #${result.apiNumber} (${result.elapsedMs}ms): ${errMsg}`);
         }
         return;
       }
@@ -496,6 +396,13 @@
           renderTable();
         }
       }
+
+      if (logLoop) {
+        appendLog(
+          "cache",
+          `get_multiple -> API #${result.apiNumber} (${result.elapsedMs}ms) • ${summarizeBatchData(batchData)}`
+        );
+      }
     }
 
     async function fetchAllNow() {
@@ -503,7 +410,7 @@
       try {
         const res = await window.TuDongAPI.getMultipleSheets(SHEETS, { forceRefresh: true, skipCache: true });
         handleBackgroundSync(res);
-        appendLog("ok", `Đồng bộ get_multiple thành công qua API #${res.apiNumber} (${res.elapsedMs}ms).`);
+        appendLog("ok", `Lấy ngay get_multiple qua API #${res.apiNumber} (${res.elapsedMs}ms).`);
       } catch (err) {
         appendLog("err", `Lỗi get_multiple: ${err.message || err}`);
       }
@@ -520,6 +427,7 @@
       document.getElementById("checkResultCount").textContent = "";
       currentRows = allSheetsStore[currentSheet] || [];
       renderTable();
+      appendLog("cache", `Chuyển sang sheet "${sheetName}".`);
     }
 
     function showCurrentSheetFromStore() {
@@ -544,13 +452,13 @@
         currentRows = res.data?.matched_data || [];
         document.getElementById("checkResultCount").textContent = `Khớp ${currentRows.length} dòng`;
         renderTable();
-        appendLog("ok", `check "${currentSheet}" (${col}="${val}") -> API #${res.apiNumber}: ${currentRows.length} dòng.`);
+        appendLog("ok", `check "${currentSheet}" (${col}="${val}") -> API #${res.apiNumber} (${res.elapsedMs}ms): ${currentRows.length} dòng.`);
       } catch (err) {
         isCustomSearchView = true;
         currentRows = [];
         document.getElementById("checkResultCount").textContent = "0 kết quả";
         renderTable();
-        appendLog("err", `check "${currentSheet}" lỗi/không khớp: ${err.message || err}`);
+        appendLog("err", `check "${currentSheet}" (${col}="${val}"): ${err.message || err}`);
       }
     }
 
@@ -588,7 +496,8 @@
 
         updateMetaBadge(res);
         const actionName = useAddId ? "add_id" : "add";
-        appendLog("ok", `${actionName} "${currentSheet}" qua API #${res.apiNumber} (${res.elapsedMs}ms).`);
+        const msg = res.data?.message ? ` • ${res.data.message}` : "";
+        appendLog("ok", `${actionName} "${currentSheet}" -> API #${res.apiNumber} (${res.elapsedMs}ms)${msg}`);
 
         ["colA", "colB", "colC", "colD", "colE", "colF"].forEach((id) => {
           const el = document.getElementById(id);
@@ -631,7 +540,7 @@
           { return_data: true }
         );
         updateMetaBadge(res);
-        appendLog("ok", `edit hàng ${rowObj.row}, cột ${cleanCol} ("${currentSheet}") qua API #${res.apiNumber}.`);
+        appendLog("ok", `edit "${currentSheet}" hàng ${rowObj.row}, cột ${cleanCol} -> API #${res.apiNumber} (${res.elapsedMs}ms).`);
 
         if (res.data?.all_data?.[currentSheet]) {
           allSheetsStore[currentSheet] = res.data.all_data[currentSheet];
@@ -653,7 +562,7 @@
       try {
         const res = await window.TuDongAPI.deleteRow(currentSheet, { row: rowObj.row }, { return_data: true });
         updateMetaBadge(res);
-        appendLog("ok", `delete hàng ${rowObj.row} ("${currentSheet}") qua API #${res.apiNumber}.`);
+        appendLog("ok", `delete "${currentSheet}" hàng ${rowObj.row} -> API #${res.apiNumber} (${res.elapsedMs}ms).`);
 
         if (res.data?.all_data?.[currentSheet]) {
           allSheetsStore[currentSheet] = res.data.all_data[currentSheet];
@@ -717,6 +626,7 @@
     window.addEventListener("DOMContentLoaded", () => {
       toggleAddIdMode();
       renderTable();
+      appendLog("ok", "Khởi tạo giao diện. Bắt đầu đồng bộ get_multiple 1s/API...");
       if (window.TuDongAPI) {
         window.TuDongAPI.stopMultipleLoop();
         window.TuDongAPI.startMultipleLoop(SHEETS, handleBackgroundSync);
