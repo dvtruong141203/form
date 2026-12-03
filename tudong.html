@@ -215,7 +215,7 @@
       justify-content: space-between;
     }
 
-    .toolbar-left, .toolbar-right {
+    .toolbar-right {
       display: flex;
       flex-wrap: wrap;
       gap: 8px;
@@ -299,24 +299,22 @@
 </head>
 <body>
   <div class="container">
-    <!-- Thanh tiêu đề & trạng thái -->
     <div class="topbar">
       <div class="title-group">
         <h1>Bảng điều khiển Sheet: Thanh toán • Ngân hàng • TaiKhoan</h1>
-        <p>Đọc xoay vòng 10 API • Ghi dồn API 1 • Tự động quản lý cache</p>
+        <p>get_multiple liên tục 1s/API • add / edit / check / add_id chọn ngẫu nhiên 1/10 API</p>
       </div>
       <div class="status-bar">
         <span class="badge" id="loopBadge">
           <span class="dot" id="loopDot"></span>
-          <span id="loopText">Loop 1s: Đang chạy</span>
+          <span id="loopText">get_multiple 1s/API: Đang chạy</span>
         </span>
         <span class="badge" id="apiMetaBadge">API: --</span>
         <button class="btn-warn btn-sm" id="toggleLoopBtn" onclick="toggleAutoLoop()">Tạm dừng Loop</button>
-        <button class="btn-primary btn-sm" onclick="loadCurrentSheet(true)">Làm mới dữ liệu</button>
+        <button class="btn-primary btn-sm" onclick="fetchAllNow()">Lấy ngay get_multiple</button>
       </div>
     </div>
 
-    <!-- Chuyển tab 3 sheet -->
     <div class="card">
       <div class="toolbar">
         <div class="tabs-row" id="sheetTabs">
@@ -330,15 +328,13 @@
       </div>
     </div>
 
-    <!-- Thao tác Thêm dòng & Tra cứu (check) -->
     <div class="grid-2">
-      <!-- Form thêm dòng -->
       <div class="card">
         <div class="card-header">
-          <span class="card-title">Thêm dòng vào <span id="addSheetLabel">Thanh toán</span></span>
+          <span class="card-title">Thêm dòng vào <span id="addSheetLabel">Thanh toán</span> (Random 1/10 API)</span>
           <label class="checkbox-row">
             <input type="checkbox" id="useAddId" checked onchange="toggleAddIdMode()" />
-            Tự tạo ID &amp; thời gian (cột A, B)
+            Tự tạo ID &amp; thời gian (add_id)
           </label>
         </div>
         <form id="addForm" onsubmit="handleAddSubmit(event)" class="form-grid">
@@ -352,10 +348,9 @@
         </form>
       </div>
 
-      <!-- Form tra cứu check -->
       <div class="card">
         <div class="card-header">
-          <span class="card-title">Tra cứu nhanh (action: check)</span>
+          <span class="card-title">Tra cứu check (Random 1/10 API)</span>
           <span style="font-size:12px;color:var(--muted)" id="checkResultCount"></span>
         </div>
         <form id="checkForm" onsubmit="handleCheckSubmit(event)" class="form-grid">
@@ -369,39 +364,43 @@
           </select>
           <input type="text" id="checkValue" placeholder="Giá trị cần tìm..." required />
           <button type="submit" class="btn-primary">Tra cứu</button>
-          <button type="button" onclick="loadCurrentSheet(false)">Xem tất cả</button>
+          <button type="button" onclick="showCurrentSheetFromStore()">Xem tất cả</button>
         </form>
       </div>
     </div>
 
-    <!-- Bảng dữ liệu -->
     <div class="card">
       <div class="card-header">
         <span class="card-title">Dữ liệu sheet: <span id="tableSheetTitle">Thanh toán</span></span>
         <span style="font-size:12px;color:var(--muted)" id="rowCounter">0 dòng</span>
       </div>
       <div class="table-wrap" id="tableContainer">
-        <div class="empty-state">Đang tải dữ liệu...</div>
+        <div class="empty-state">Đang đồng bộ dữ liệu qua get_multiple...</div>
       </div>
     </div>
 
-    <!-- Nhật ký hoạt động -->
     <div class="card">
       <div class="card-header">
-        <span class="card-title">Nhật ký API &amp; Cache</span>
+        <span class="card-title">Nhật ký API &amp; Đồng bộ</span>
         <button class="btn-sm" onclick="clearLogs()">Xóa log</button>
       </div>
       <div class="log-box" id="logBox"></div>
     </div>
   </div>
 
-  <!-- Nạp file tudong.js (đảm bảo cùng thư mục hoặc trỏ đúng đường dẫn) -->
   <script src="./tudong.js"></script>
   <script>
     const SHEETS = ["Thanh toán", "Ngân hàng", "TaiKhoan"];
     let currentSheet = "Thanh toán";
+    let allSheetsStore = {
+      "Thanh toán": [],
+      "Ngân hàng": [],
+      "TaiKhoan": []
+    };
     let currentRows = [];
+    let isCustomSearchView = false;
     let isLoopPaused = false;
+    let lastLoggedError = "";
 
     function appendLog(type, text) {
       const logBox = document.getElementById("logBox");
@@ -455,61 +454,79 @@
       const btn = document.getElementById("toggleLoopBtn");
 
       if (isLoopPaused) {
-        window.TuDongAPI.stopRotation();
+        window.TuDongAPI.stopMultipleLoop();
         dot.classList.add("paused");
-        text.textContent = "Loop 1s: Tạm dừng";
+        text.textContent = "get_multiple 1s/API: Tạm dừng";
         btn.textContent = "Chạy lại Loop";
-        appendLog("cache", "Đã tạm dừng vòng lặp tự động 1s/API.");
+        appendLog("cache", "Đã tạm dừng vòng lặp get_multiple.");
       } else {
-        window.TuDongAPI.startRotation({ action: "get", sheet: currentSheet });
+        window.TuDongAPI.startMultipleLoop(SHEETS, handleBackgroundSync);
         dot.classList.remove("paused");
-        text.textContent = "Loop 1s: Đang chạy";
+        text.textContent = "get_multiple 1s/API: Đang chạy";
         btn.textContent = "Tạm dừng Loop";
-        appendLog("ok", `Đã bật lại vòng lặp cho sheet "${currentSheet}".`);
+        appendLog("ok", "Đã bật lại vòng lặp get_multiple liên tục 1s/API.");
       }
     }
 
-    async function switchSheet(sheetName) {
+    function handleBackgroundSync(result) {
+      const dot = document.getElementById("loopDot");
+      if (result && result.error) {
+        dot.classList.add("err");
+        const errMsg = result.error.message || String(result.error);
+        if (errMsg !== lastLoggedError) {
+          lastLoggedError = errMsg;
+          appendLog("err", `get_multiple API #${result.apiNumber}: ${errMsg}`);
+        }
+        return;
+      }
+
+      lastLoggedError = "";
+      dot.classList.remove("err");
+      updateMetaBadge(result);
+
+      const batchData = result?.data?.all_data;
+      if (batchData && typeof batchData === "object") {
+        SHEETS.forEach((sName) => {
+          if (Array.isArray(batchData[sName])) {
+            allSheetsStore[sName] = batchData[sName];
+          }
+        });
+        if (!isCustomSearchView) {
+          currentRows = allSheetsStore[currentSheet] || [];
+          renderTable();
+        }
+      }
+    }
+
+    async function fetchAllNow() {
+      if (!window.TuDongAPI) return;
+      try {
+        const res = await window.TuDongAPI.getMultipleSheets(SHEETS, { forceRefresh: true, skipCache: true });
+        handleBackgroundSync(res);
+        appendLog("ok", `Đồng bộ get_multiple thành công qua API #${res.apiNumber} (${res.elapsedMs}ms).`);
+      } catch (err) {
+        appendLog("err", `Lỗi get_multiple: ${err.message || err}`);
+      }
+    }
+
+    function switchSheet(sheetName) {
       currentSheet = sheetName;
+      isCustomSearchView = false;
       document.querySelectorAll(".tab-btn").forEach((btn) => {
         btn.classList.toggle("active", btn.dataset.sheet === sheetName);
       });
       document.getElementById("addSheetLabel").textContent = sheetName;
       document.getElementById("tableSheetTitle").textContent = sheetName;
       document.getElementById("checkResultCount").textContent = "";
-
-      if (window.TuDongAPI && !isLoopPaused) {
-        window.TuDongAPI.startRotation({ action: "get", sheet: currentSheet });
-      }
-
-      await loadCurrentSheet(false);
+      currentRows = allSheetsStore[currentSheet] || [];
+      renderTable();
     }
 
-    async function loadCurrentSheet(forceRefresh = false) {
-      if (!window.TuDongAPI) {
-        appendLog("err", "Không tìm thấy window.TuDongAPI. Hãy kiểm tra file ./tudong.js.");
-        return;
-      }
-
-      document.getElementById("tableContainer").innerHTML = `<div class="empty-state">Đang tải dữ liệu "${escapeHtml(currentSheet)}"...</div>`;
-
-      try {
-        const res = await window.TuDongAPI.getSheet(currentSheet, { forceRefresh });
-        updateMetaBadge(res);
-
-        const sheetData = res.data?.all_data?.[currentSheet] || [];
-        currentRows = Array.isArray(sheetData) ? sheetData : [];
-        renderTable();
-        appendLog(
-          res.fromCache ? "cache" : "ok",
-          `Tải "${currentSheet}" thành công (${currentRows.length} dòng)${res.fromCache ? " [Cache]" : ` [API #${res.apiNumber}]`}.`
-        );
-      } catch (err) {
-        currentRows = [];
-        renderTable();
-        document.getElementById("loopDot").classList.add("err");
-        appendLog("err", `Lỗi tải "${currentSheet}": ${err.message || err}`);
-      }
+    function showCurrentSheetFromStore() {
+      isCustomSearchView = false;
+      document.getElementById("checkResultCount").textContent = "";
+      currentRows = allSheetsStore[currentSheet] || [];
+      renderTable();
     }
 
     async function handleCheckSubmit(event) {
@@ -521,17 +538,19 @@
       if (!val) return;
 
       try {
-        const res = await window.TuDongAPI.checkRows(currentSheet, { [col]: val }, { forceRefresh: true });
+        const res = await window.TuDongAPI.checkRows(currentSheet, { [col]: val });
         updateMetaBadge(res);
+        isCustomSearchView = true;
         currentRows = res.data?.matched_data || [];
         document.getElementById("checkResultCount").textContent = `Khớp ${currentRows.length} dòng`;
         renderTable();
-        appendLog("ok", `Tra cứu "${currentSheet}" (${col} = "${val}"): ${currentRows.length} kết quả.`);
+        appendLog("ok", `check "${currentSheet}" (${col}="${val}") -> API #${res.apiNumber}: ${currentRows.length} dòng.`);
       } catch (err) {
+        isCustomSearchView = true;
         currentRows = [];
         document.getElementById("checkResultCount").textContent = "0 kết quả";
         renderTable();
-        appendLog("err", `Tra cứu "${currentSheet}" không có kết quả hoặc lỗi: ${err.message || err}`);
+        appendLog("err", `check "${currentSheet}" lỗi/không khớp: ${err.message || err}`);
       }
     }
 
@@ -568,7 +587,8 @@
           : await window.TuDongAPI.addRow(currentSheet, payloadCols, { return_data: true });
 
         updateMetaBadge(res);
-        appendLog("ok", `Đã thêm dòng mới vào "${currentSheet}" qua API #${res.apiNumber ?? 1}.`);
+        const actionName = useAddId ? "add_id" : "add";
+        appendLog("ok", `${actionName} "${currentSheet}" qua API #${res.apiNumber} (${res.elapsedMs}ms).`);
 
         ["colA", "colB", "colC", "colD", "colE", "colF"].forEach((id) => {
           const el = document.getElementById(id);
@@ -576,13 +596,14 @@
         });
 
         if (res.data?.all_data?.[currentSheet]) {
-          currentRows = res.data.all_data[currentSheet];
-          renderTable();
-        } else {
-          await loadCurrentSheet(true);
+          allSheetsStore[currentSheet] = res.data.all_data[currentSheet];
+          if (!isCustomSearchView) {
+            currentRows = allSheetsStore[currentSheet];
+            renderTable();
+          }
         }
       } catch (err) {
-        appendLog("err", `Lỗi thêm dòng vào "${currentSheet}": ${err.message || err}`);
+        appendLog("err", `Lỗi thêm dòng "${currentSheet}": ${err.message || err}`);
       } finally {
         btn.disabled = false;
       }
@@ -594,7 +615,7 @@
       if (!colToEdit) return;
       const cleanCol = colToEdit.trim().toUpperCase();
       if (!/^[A-Z]{1,2}$/.test(cleanCol)) {
-        appendLog("err", "Tên cột không hợp lệ (chỉ nhập chữ cái như A, B, C...).");
+        appendLog("err", "Tên cột không hợp lệ.");
         return;
       }
 
@@ -610,37 +631,39 @@
           { return_data: true }
         );
         updateMetaBadge(res);
-        appendLog("ok", `Đã sửa hàng ${rowObj.row}, cột ${cleanCol} trên "${currentSheet}".`);
+        appendLog("ok", `edit hàng ${rowObj.row}, cột ${cleanCol} ("${currentSheet}") qua API #${res.apiNumber}.`);
 
         if (res.data?.all_data?.[currentSheet]) {
-          currentRows = res.data.all_data[currentSheet];
-          renderTable();
-        } else {
-          await loadCurrentSheet(true);
+          allSheetsStore[currentSheet] = res.data.all_data[currentSheet];
+          if (!isCustomSearchView) {
+            currentRows = allSheetsStore[currentSheet];
+            renderTable();
+          }
         }
       } catch (err) {
-        appendLog("err", `Lỗi sửa hàng ${rowObj.row}: ${err.message || err}`);
+        appendLog("err", `Lỗi edit hàng ${rowObj.row}: ${err.message || err}`);
       }
     }
 
     async function deleteRowConfirm(rowObj) {
       if (!window.TuDongAPI || !rowObj) return;
-      const ok = confirm(`Bạn có chắc muốn xóa hàng ${rowObj.row} trong sheet "${currentSheet}"?`);
+      const ok = confirm(`Xóa hàng ${rowObj.row} trong sheet "${currentSheet}"?`);
       if (!ok) return;
 
       try {
         const res = await window.TuDongAPI.deleteRow(currentSheet, { row: rowObj.row }, { return_data: true });
         updateMetaBadge(res);
-        appendLog("ok", `Đã xóa hàng ${rowObj.row} khỏi "${currentSheet}".`);
+        appendLog("ok", `delete hàng ${rowObj.row} ("${currentSheet}") qua API #${res.apiNumber}.`);
 
         if (res.data?.all_data?.[currentSheet]) {
-          currentRows = res.data.all_data[currentSheet];
-          renderTable();
-        } else {
-          await loadCurrentSheet(true);
+          allSheetsStore[currentSheet] = res.data.all_data[currentSheet];
+          if (!isCustomSearchView) {
+            currentRows = allSheetsStore[currentSheet];
+            renderTable();
+          }
         }
       } catch (err) {
-        appendLog("err", `Lỗi xóa hàng ${rowObj.row}: ${err.message || err}`);
+        appendLog("err", `Lỗi delete hàng ${rowObj.row}: ${err.message || err}`);
       }
     }
 
@@ -693,7 +716,11 @@
 
     window.addEventListener("DOMContentLoaded", () => {
       toggleAddIdMode();
-      loadCurrentSheet(false);
+      renderTable();
+      if (window.TuDongAPI) {
+        window.TuDongAPI.stopMultipleLoop();
+        window.TuDongAPI.startMultipleLoop(SHEETS, handleBackgroundSync);
+      }
     });
   </script>
 </body>
