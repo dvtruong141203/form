@@ -1,0 +1,700 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Quản lý Dữ liệu Sheet - Thanh toán | Ngân hàng | TaiKhoan</title>
+  <style>
+    :root {
+      --bg: #0b1020;
+      --panel: rgba(20, 28, 52, 0.85);
+      --panel-2: rgba(30, 41, 75, 0.7);
+      --border: rgba(148, 163, 184, 0.18);
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-2: #818cf8;
+      --success: #22c55e;
+      --warn: #f59e0b;
+      --danger: #ef4444;
+      --radius: 14px;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background:
+        radial-gradient(circle at 12% 10%, rgba(56, 189, 248, 0.14), transparent 35%),
+        radial-gradient(circle at 88% 15%, rgba(129, 140, 248, 0.14), transparent 40%),
+        var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      padding: 18px;
+      line-height: 1.45;
+    }
+
+    .container {
+      max-width: 1280px;
+      margin: 0 auto;
+      display: grid;
+      gap: 16px;
+    }
+
+    .topbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      backdrop-filter: blur(12px);
+      padding: 16px 20px;
+      border-radius: var(--radius);
+    }
+
+    .title-group h1 {
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: 0.2px;
+    }
+
+    .title-group p {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    .status-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      font-size: 12px;
+    }
+
+    .badge {
+      padding: 5px 10px;
+      border-radius: 999px;
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      color: var(--text);
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--success);
+    }
+
+    .dot.paused { background: var(--warn); }
+    .dot.err { background: var(--danger); }
+
+    .tabs-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    button, input, select {
+      font-family: inherit;
+      font-size: 13px;
+      color: var(--text);
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px 12px;
+      outline: none;
+      transition: 0.15s ease;
+    }
+
+    input::placeholder { color: var(--muted); }
+    input:focus, select:focus { border-color: var(--accent); }
+
+    button {
+      cursor: pointer;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    button:hover { border-color: rgba(148, 163, 184, 0.45); transform: translateY(-1px); }
+    button:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+
+    .tab-btn.active {
+      background: linear-gradient(135deg, rgba(56, 189, 248, 0.25), rgba(129, 140, 248, 0.25));
+      border-color: var(--accent);
+      color: #fff;
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, #0284c7, #4f46e5);
+      border: none;
+      color: #fff;
+    }
+
+    .btn-success {
+      background: rgba(34, 197, 94, 0.18);
+      border-color: rgba(34, 197, 94, 0.45);
+      color: #86efac;
+    }
+
+    .btn-warn {
+      background: rgba(245, 158, 11, 0.18);
+      border-color: rgba(245, 158, 11, 0.45);
+      color: #fcd34d;
+    }
+
+    .btn-danger {
+      background: rgba(239, 68, 68, 0.18);
+      border-color: rgba(239, 68, 68, 0.45);
+      color: #fca5a5;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+      gap: 16px;
+    }
+
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      backdrop-filter: blur(12px);
+      border-radius: var(--radius);
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .card-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .card-title {
+      font-size: 14px;
+      font-weight: 700;
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+      gap: 8px;
+    }
+
+    .checkbox-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .checkbox-row input[type="checkbox"] {
+      width: 15px;
+      height: 15px;
+      padding: 0;
+    }
+
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .toolbar-left, .toolbar-right {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .table-wrap {
+      overflow: auto;
+      max-height: 460px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: rgba(11, 16, 32, 0.6);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12.5px;
+      min-width: 640px;
+    }
+
+    th, td {
+      padding: 9px 11px;
+      border-bottom: 1px solid rgba(148, 163, 184, 0.12);
+      text-align: left;
+      white-space: nowrap;
+    }
+
+    th {
+      position: sticky;
+      top: 0;
+      background: #131c36;
+      color: var(--accent);
+      font-weight: 700;
+      z-index: 1;
+    }
+
+    tr:hover td { background: rgba(56, 189, 248, 0.05); }
+
+    .actions-cell {
+      display: flex;
+      gap: 6px;
+    }
+
+    .btn-sm {
+      padding: 5px 8px;
+      font-size: 11.5px;
+      border-radius: 7px;
+    }
+
+    .log-box {
+      background: #070b16;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 12px;
+      max-height: 150px;
+      overflow-y: auto;
+      color: #cbd5e1;
+    }
+
+    .log-line { margin-bottom: 4px; }
+    .log-time { color: var(--muted); }
+    .log-ok { color: #4ade80; }
+    .log-err { color: #f87171; }
+    .log-cache { color: #38bdf8; }
+
+    .empty-state {
+      padding: 28px;
+      text-align: center;
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    @media (max-width: 640px) {
+      body { padding: 12px; }
+      .topbar { padding: 14px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <!-- Thanh tiêu đề & trạng thái -->
+    <div class="topbar">
+      <div class="title-group">
+        <h1>Bảng điều khiển Sheet: Thanh toán • Ngân hàng • TaiKhoan</h1>
+        <p>Đọc xoay vòng 10 API • Ghi dồn API 1 • Tự động quản lý cache</p>
+      </div>
+      <div class="status-bar">
+        <span class="badge" id="loopBadge">
+          <span class="dot" id="loopDot"></span>
+          <span id="loopText">Loop 1s: Đang chạy</span>
+        </span>
+        <span class="badge" id="apiMetaBadge">API: --</span>
+        <button class="btn-warn btn-sm" id="toggleLoopBtn" onclick="toggleAutoLoop()">Tạm dừng Loop</button>
+        <button class="btn-primary btn-sm" onclick="loadCurrentSheet(true)">Làm mới dữ liệu</button>
+      </div>
+    </div>
+
+    <!-- Chuyển tab 3 sheet -->
+    <div class="card">
+      <div class="toolbar">
+        <div class="tabs-row" id="sheetTabs">
+          <button class="tab-btn active" data-sheet="Thanh toán" onclick="switchSheet('Thanh toán')">Thanh toán</button>
+          <button class="tab-btn" data-sheet="Ngân hàng" onclick="switchSheet('Ngân hàng')">Ngân hàng</button>
+          <button class="tab-btn" data-sheet="TaiKhoan" onclick="switchSheet('TaiKhoan')">TaiKhoan</button>
+        </div>
+        <div class="toolbar-right">
+          <input type="text" id="quickFilterInput" placeholder="Lọc nhanh trên bảng..." oninput="renderTable()" />
+        </div>
+      </div>
+    </div>
+
+    <!-- Thao tác Thêm dòng & Tra cứu (check) -->
+    <div class="grid-2">
+      <!-- Form thêm dòng -->
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title">Thêm dòng vào <span id="addSheetLabel">Thanh toán</span></span>
+          <label class="checkbox-row">
+            <input type="checkbox" id="useAddId" checked onchange="toggleAddIdMode()" />
+            Tự tạo ID &amp; thời gian (cột A, B)
+          </label>
+        </div>
+        <form id="addForm" onsubmit="handleAddSubmit(event)" class="form-grid">
+          <input type="text" id="colA" placeholder="Cột A (ID)" disabled />
+          <input type="text" id="colB" placeholder="Cột B (Thời gian)" disabled />
+          <input type="text" id="colC" placeholder="Cột C" />
+          <input type="text" id="colD" placeholder="Cột D" />
+          <input type="text" id="colE" placeholder="Cột E" />
+          <input type="text" id="colF" placeholder="Cột F" />
+          <button type="submit" class="btn-success" id="addSubmitBtn">+ Thêm dòng</button>
+        </form>
+      </div>
+
+      <!-- Form tra cứu check -->
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title">Tra cứu nhanh (action: check)</span>
+          <span style="font-size:12px;color:var(--muted)" id="checkResultCount"></span>
+        </div>
+        <form id="checkForm" onsubmit="handleCheckSubmit(event)" class="form-grid">
+          <select id="checkCol">
+            <option value="A">Cột A</option>
+            <option value="B">Cột B</option>
+            <option value="C" selected>Cột C</option>
+            <option value="D">Cột D</option>
+            <option value="E">Cột E</option>
+            <option value="F">Cột F</option>
+          </select>
+          <input type="text" id="checkValue" placeholder="Giá trị cần tìm..." required />
+          <button type="submit" class="btn-primary">Tra cứu</button>
+          <button type="button" onclick="loadCurrentSheet(false)">Xem tất cả</button>
+        </form>
+      </div>
+    </div>
+
+    <!-- Bảng dữ liệu -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title">Dữ liệu sheet: <span id="tableSheetTitle">Thanh toán</span></span>
+        <span style="font-size:12px;color:var(--muted)" id="rowCounter">0 dòng</span>
+      </div>
+      <div class="table-wrap" id="tableContainer">
+        <div class="empty-state">Đang tải dữ liệu...</div>
+      </div>
+    </div>
+
+    <!-- Nhật ký hoạt động -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title">Nhật ký API &amp; Cache</span>
+        <button class="btn-sm" onclick="clearLogs()">Xóa log</button>
+      </div>
+      <div class="log-box" id="logBox"></div>
+    </div>
+  </div>
+
+  <!-- Nạp file tudong.js (đảm bảo cùng thư mục hoặc trỏ đúng đường dẫn) -->
+  <script src="./tudong.js"></script>
+  <script>
+    const SHEETS = ["Thanh toán", "Ngân hàng", "TaiKhoan"];
+    let currentSheet = "Thanh toán";
+    let currentRows = [];
+    let isLoopPaused = false;
+
+    function appendLog(type, text) {
+      const logBox = document.getElementById("logBox");
+      const timeStr = new Date().toLocaleTimeString("vi-VN");
+      const line = document.createElement("div");
+      line.className = "log-line";
+      const cls = type === "ok" ? "log-ok" : type === "err" ? "log-err" : "log-cache";
+      line.innerHTML = `<span class="log-time">[${timeStr}]</span> <span class="${cls}">${escapeHtml(text)}</span>`;
+      logBox.prepend(line);
+    }
+
+    function clearLogs() {
+      document.getElementById("logBox").innerHTML = "";
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function updateMetaBadge(res) {
+      const badge = document.getElementById("apiMetaBadge");
+      if (!res) return;
+      if (res.fromCache) {
+        badge.textContent = "Nguồn: Cache Client";
+      } else {
+        badge.textContent = `API #${res.apiNumber ?? "?"} (${res.elapsedMs ?? 0}ms)`;
+      }
+    }
+
+    function toggleAddIdMode() {
+      const useAddId = document.getElementById("useAddId").checked;
+      const colA = document.getElementById("colA");
+      const colB = document.getElementById("colB");
+      colA.disabled = useAddId;
+      colB.disabled = useAddId;
+      if (useAddId) {
+        colA.value = "";
+        colB.value = "";
+      }
+    }
+
+    function toggleAutoLoop() {
+      if (!window.TuDongAPI) return;
+      isLoopPaused = !isLoopPaused;
+      const dot = document.getElementById("loopDot");
+      const text = document.getElementById("loopText");
+      const btn = document.getElementById("toggleLoopBtn");
+
+      if (isLoopPaused) {
+        window.TuDongAPI.stopRotation();
+        dot.classList.add("paused");
+        text.textContent = "Loop 1s: Tạm dừng";
+        btn.textContent = "Chạy lại Loop";
+        appendLog("cache", "Đã tạm dừng vòng lặp tự động 1s/API.");
+      } else {
+        window.TuDongAPI.startRotation({ action: "get", sheet: currentSheet });
+        dot.classList.remove("paused");
+        text.textContent = "Loop 1s: Đang chạy";
+        btn.textContent = "Tạm dừng Loop";
+        appendLog("ok", `Đã bật lại vòng lặp cho sheet "${currentSheet}".`);
+      }
+    }
+
+    async function switchSheet(sheetName) {
+      currentSheet = sheetName;
+      document.querySelectorAll(".tab-btn").forEach((btn) => {
+        btn.classList.toggle("active", btn.dataset.sheet === sheetName);
+      });
+      document.getElementById("addSheetLabel").textContent = sheetName;
+      document.getElementById("tableSheetTitle").textContent = sheetName;
+      document.getElementById("checkResultCount").textContent = "";
+
+      if (window.TuDongAPI && !isLoopPaused) {
+        window.TuDongAPI.startRotation({ action: "get", sheet: currentSheet });
+      }
+
+      await loadCurrentSheet(false);
+    }
+
+    async function loadCurrentSheet(forceRefresh = false) {
+      if (!window.TuDongAPI) {
+        appendLog("err", "Không tìm thấy window.TuDongAPI. Hãy kiểm tra file ./tudong.js.");
+        return;
+      }
+
+      document.getElementById("tableContainer").innerHTML = `<div class="empty-state">Đang tải dữ liệu "${escapeHtml(currentSheet)}"...</div>`;
+
+      try {
+        const res = await window.TuDongAPI.getSheet(currentSheet, { forceRefresh });
+        updateMetaBadge(res);
+
+        const sheetData = res.data?.all_data?.[currentSheet] || [];
+        currentRows = Array.isArray(sheetData) ? sheetData : [];
+        renderTable();
+        appendLog(
+          res.fromCache ? "cache" : "ok",
+          `Tải "${currentSheet}" thành công (${currentRows.length} dòng)${res.fromCache ? " [Cache]" : ` [API #${res.apiNumber}]`}.`
+        );
+      } catch (err) {
+        currentRows = [];
+        renderTable();
+        document.getElementById("loopDot").classList.add("err");
+        appendLog("err", `Lỗi tải "${currentSheet}": ${err.message || err}`);
+      }
+    }
+
+    async function handleCheckSubmit(event) {
+      event.preventDefault();
+      if (!window.TuDongAPI) return;
+
+      const col = document.getElementById("checkCol").value;
+      const val = document.getElementById("checkValue").value.trim();
+      if (!val) return;
+
+      try {
+        const res = await window.TuDongAPI.checkRows(currentSheet, { [col]: val }, { forceRefresh: true });
+        updateMetaBadge(res);
+        currentRows = res.data?.matched_data || [];
+        document.getElementById("checkResultCount").textContent = `Khớp ${currentRows.length} dòng`;
+        renderTable();
+        appendLog("ok", `Tra cứu "${currentSheet}" (${col} = "${val}"): ${currentRows.length} kết quả.`);
+      } catch (err) {
+        currentRows = [];
+        document.getElementById("checkResultCount").textContent = "0 kết quả";
+        renderTable();
+        appendLog("err", `Tra cứu "${currentSheet}" không có kết quả hoặc lỗi: ${err.message || err}`);
+      }
+    }
+
+    async function handleAddSubmit(event) {
+      event.preventDefault();
+      if (!window.TuDongAPI) return;
+
+      const useAddId = document.getElementById("useAddId").checked;
+      const btn = document.getElementById("addSubmitBtn");
+      const payloadCols = {};
+
+      if (!useAddId) {
+        const aVal = document.getElementById("colA").value.trim();
+        const bVal = document.getElementById("colB").value.trim();
+        if (aVal) payloadCols.A = aVal;
+        if (bVal) payloadCols.B = bVal;
+      }
+
+      ["C", "D", "E", "F"].forEach((colLetter) => {
+        const inputEl = document.getElementById("col" + colLetter);
+        const v = inputEl.value.trim();
+        if (v !== "") payloadCols[colLetter] = v;
+      });
+
+      if (!useAddId && Object.keys(payloadCols).length === 0) {
+        appendLog("err", "Vui lòng nhập ít nhất 1 cột dữ liệu trước khi thêm.");
+        return;
+      }
+
+      btn.disabled = true;
+      try {
+        const res = useAddId
+          ? await window.TuDongAPI.addIdRow(currentSheet, payloadCols, { return_data: true })
+          : await window.TuDongAPI.addRow(currentSheet, payloadCols, { return_data: true });
+
+        updateMetaBadge(res);
+        appendLog("ok", `Đã thêm dòng mới vào "${currentSheet}" qua API #${res.apiNumber ?? 1}.`);
+
+        ["colA", "colB", "colC", "colD", "colE", "colF"].forEach((id) => {
+          const el = document.getElementById(id);
+          if (!el.disabled) el.value = "";
+        });
+
+        if (res.data?.all_data?.[currentSheet]) {
+          currentRows = res.data.all_data[currentSheet];
+          renderTable();
+        } else {
+          await loadCurrentSheet(true);
+        }
+      } catch (err) {
+        appendLog("err", `Lỗi thêm dòng vào "${currentSheet}": ${err.message || err}`);
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    async function editRowPrompt(rowObj) {
+      if (!window.TuDongAPI || !rowObj) return;
+      const colToEdit = prompt(`Sửa cột nào ở dòng ${rowObj.row} (VD: C, D, E...)?`, "C");
+      if (!colToEdit) return;
+      const cleanCol = colToEdit.trim().toUpperCase();
+      if (!/^[A-Z]{1,2}$/.test(cleanCol)) {
+        appendLog("err", "Tên cột không hợp lệ (chỉ nhập chữ cái như A, B, C...).");
+        return;
+      }
+
+      const currentVal = rowObj[cleanCol] ?? "";
+      const newVal = prompt(`Nhập giá trị mới cho cột ${cleanCol} (hàng ${rowObj.row}):`, currentVal);
+      if (newVal === null) return;
+
+      try {
+        const res = await window.TuDongAPI.editRow(
+          currentSheet,
+          { row: rowObj.row },
+          { [cleanCol]: newVal },
+          { return_data: true }
+        );
+        updateMetaBadge(res);
+        appendLog("ok", `Đã sửa hàng ${rowObj.row}, cột ${cleanCol} trên "${currentSheet}".`);
+
+        if (res.data?.all_data?.[currentSheet]) {
+          currentRows = res.data.all_data[currentSheet];
+          renderTable();
+        } else {
+          await loadCurrentSheet(true);
+        }
+      } catch (err) {
+        appendLog("err", `Lỗi sửa hàng ${rowObj.row}: ${err.message || err}`);
+      }
+    }
+
+    async function deleteRowConfirm(rowObj) {
+      if (!window.TuDongAPI || !rowObj) return;
+      const ok = confirm(`Bạn có chắc muốn xóa hàng ${rowObj.row} trong sheet "${currentSheet}"?`);
+      if (!ok) return;
+
+      try {
+        const res = await window.TuDongAPI.deleteRow(currentSheet, { row: rowObj.row }, { return_data: true });
+        updateMetaBadge(res);
+        appendLog("ok", `Đã xóa hàng ${rowObj.row} khỏi "${currentSheet}".`);
+
+        if (res.data?.all_data?.[currentSheet]) {
+          currentRows = res.data.all_data[currentSheet];
+          renderTable();
+        } else {
+          await loadCurrentSheet(true);
+        }
+      } catch (err) {
+        appendLog("err", `Lỗi xóa hàng ${rowObj.row}: ${err.message || err}`);
+      }
+    }
+
+    function renderTable() {
+      const container = document.getElementById("tableContainer");
+      const filterText = document.getElementById("quickFilterInput").value.trim().toLowerCase();
+
+      const filteredRows = filterText
+        ? currentRows.filter((r) =>
+            Object.values(r).some((v) => String(v ?? "").toLowerCase().includes(filterText))
+          )
+        : currentRows;
+
+      document.getElementById("rowCounter").textContent = `${filteredRows.length} / ${currentRows.length} dòng`;
+
+      if (!filteredRows.length) {
+        container.innerHTML = `<div class="empty-state">Không có dữ liệu hiển thị cho "${escapeHtml(currentSheet)}".</div>`;
+        return;
+      }
+
+      const colSet = new Set();
+      currentRows.forEach((r) => {
+        Object.keys(r).forEach((k) => {
+          if (k !== "row") colSet.add(k);
+        });
+      });
+      const cols = Array.from(colSet);
+
+      let html = `<table><thead><tr><th>Row</th>`;
+      cols.forEach((c) => {
+        html += `<th>${escapeHtml(c)}</th>`;
+      });
+      html += `<th>Thao tác</th></tr></thead><tbody>`;
+
+      filteredRows.forEach((rowObj) => {
+        const idxInCurrent = currentRows.indexOf(rowObj);
+        html += `<tr><td><strong>${escapeHtml(rowObj.row)}</strong></td>`;
+        cols.forEach((c) => {
+          html += `<td>${escapeHtml(rowObj[c] ?? "")}</td>`;
+        });
+        html += `<td class="actions-cell">
+          <button class="btn-sm" onclick="editRowPrompt(currentRows[${idxInCurrent}])">Sửa</button>
+          <button class="btn-sm btn-danger" onclick="deleteRowConfirm(currentRows[${idxInCurrent}])">Xóa</button>
+        </td></tr>`;
+      });
+
+      html += `</tbody></table>`;
+      container.innerHTML = html;
+    }
+
+    window.addEventListener("DOMContentLoaded", () => {
+      toggleAddIdMode();
+      loadCurrentSheet(false);
+    });
+  </script>
+</body>
+</html>
