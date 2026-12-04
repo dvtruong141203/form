@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Browser ID & Public IP</title>
+  <style>
+    :root {
+      --bg: #0b1020;
+      --card: rgba(20, 28, 52, 0.88);
+      --border: rgba(255, 255, 255, 0.12);
+      --text: #e6ecff;
+      --muted: #93a2cc;
+      --accent: #4f8cff;
+      --ok: #4ade80;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: radial-gradient(circle at top right, #172554, var(--bg) 60%);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 20px;
+    }
+
+    .card {
+      width: 100%;
+      max-width: 560px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 24px;
+      backdrop-filter: blur(12px);
+    }
+
+    h1 { font-size: 1.25rem; margin-bottom: 6px; }
+    p.desc { font-size: 0.9rem; color: var(--muted); line-height: 1.45; }
+
+    .boxes {
+      margin: 18px 0;
+      display: grid;
+      gap: 12px;
+    }
+
+    .box {
+      padding: 14px 16px;
+      border-radius: 12px;
+      background: rgba(8, 12, 24, 0.8);
+      border: 1px solid rgba(79, 140, 255, 0.35);
+    }
+
+    .box-label {
+      font-size: 0.78rem;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+
+    .box-value {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.98rem;
+      color: #93c5fd;
+      word-break: break-all;
+    }
+
+    .actions {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 18px;
+    }
+
+    button {
+      padding: 10px 14px;
+      border-radius: 10px;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      background: rgba(255, 255, 255, 0.08);
+      color: var(--text);
+      font-size: 0.88rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: opacity 0.15s, transform 0.1s;
+    }
+
+    button:hover { opacity: 0.92; }
+    button:active { transform: scale(0.99); }
+
+    button.primary {
+      background: var(--accent);
+      border-color: transparent;
+      color: #fff;
+    }
+
+    .info {
+      border-top: 1px solid var(--border);
+      padding-top: 14px;
+      display: grid;
+      gap: 8px;
+      font-size: 0.86rem;
+      color: var(--muted);
+    }
+
+    .info span { color: var(--text); }
+
+    .toast {
+      margin-top: 12px;
+      font-size: 0.84rem;
+      color: var(--ok);
+      min-height: 20px;
+    }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h1>ID Trình duyệt & Địa chỉ IP</h1>
+    <p class="desc">
+      Hiển thị mã định danh lưu cục bộ trên trình duyệt này cùng địa chỉ IP công khai hiện tại.
+    </p>
+
+    <div class="boxes">
+      <div class="box">
+        <div class="box-label">ID Trình duyệt</div>
+        <div class="box-value" id="browserId">Đang tạo...</div>
+      </div>
+
+      <div class="box">
+        <div class="box-label">Địa chỉ IP công khai</div>
+        <div class="box-value" id="ipAddress">Đang kiểm tra IP...</div>
+      </div>
+    </div>
+
+    <div class="actions">
+      <button class="primary" onclick="copyId()">Sao chép ID</button>
+      <button onclick="copyIp()">Sao chép IP</button>
+      <button onclick="refreshIp()">Kiểm tra lại IP</button>
+      <button onclick="resetId()">Tạo ID mới</button>
+    </div>
+
+    <div class="info">
+      <div>Trình duyệt / Thiết bị: <span id="uaInfo">-</span></div>
+      <div>Độ phân giải màn hình: <span id="screenInfo">-</span></div>
+      <div>Ngôn ngữ: <span id="langInfo">-</span></div>
+      <div>Cập nhật lúc: <span id="timeInfo">-</span></div>
+    </div>
+
+    <div class="toast" id="toast"></div>
+  </div>
+
+  <script>
+    const ID_KEY = "web_browser_id_v1";
+    let currentIp = "";
+
+    function setToast(msg) {
+      document.getElementById("toast").textContent = msg;
+    }
+
+    function createId() {
+      if (crypto && typeof crypto.randomUUID === "function") {
+        return "br_" + crypto.randomUUID();
+      }
+      return "br_" + Date.now().toString(36) + "_" + Math.random().toString(36).slice(2, 10);
+    }
+
+    function getBrowserId(forceNew = false) {
+      let id = localStorage.getItem(ID_KEY);
+      if (!id || forceNew) {
+        id = createId();
+        localStorage.setItem(ID_KEY, id);
+      }
+      return id;
+    }
+
+    function renderDeviceInfo() {
+      document.getElementById("browserId").textContent = getBrowserId(false);
+      document.getElementById("uaInfo").textContent = navigator.userAgent;
+      document.getElementById("screenInfo").textContent = `${screen.width} x ${screen.height}`;
+      document.getElementById("langInfo").textContent = navigator.language;
+      document.getElementById("timeInfo").textContent = new Date().toLocaleString("vi-VN");
+    }
+
+    async function fetchPublicIp() {
+      const endpoints = [
+        async () => {
+          const r = await fetch("https://api.ipify.org?format=json", { cache: "no-store" });
+          if (!r.ok) throw new Error();
+          const d = await r.json();
+          return d.ip;
+        },
+        async () => {
+          const r = await fetch("https://api64.ipify.org?format=json", { cache: "no-store" });
+          if (!r.ok) throw new Error();
+          const d = await r.json();
+          return d.ip;
+        },
+        async () => {
+          const r = await fetch("https://ipwho.is/", { cache: "no-store" });
+          if (!r.ok) throw new Error();
+          const d = await r.json();
+          return d.ip;
+        }
+      ];
+
+      for (const fn of endpoints) {
+        try {
+          const ip = await fn();
+          if (ip) return ip;
+        } catch (_) {}
+      }
+      return "";
+    }
+
+    async function refreshIp() {
+      const el = document.getElementById("ipAddress");
+      el.textContent = "Đang kiểm tra IP...";
+      const ip = await fetchPublicIp();
+      currentIp = ip;
+      el.textContent = ip || "Không thể lấy IP (kiểm tra mạng hoặc AdBlock)";
+      document.getElementById("timeInfo").textContent = new Date().toLocaleString("vi-VN");
+      if (ip) setToast("Đã cập nhật địa chỉ IP.");
+    }
+
+    function copyId() {
+      const id = getBrowserId(false);
+      navigator.clipboard?.writeText(id);
+      setToast("Đã sao chép ID trình duyệt.");
+    }
+
+    function copyIp() {
+      if (!currentIp) {
+        setToast("Chưa có địa chỉ IP để sao chép.");
+        return;
+      }
+      navigator.clipboard?.writeText(currentIp);
+      setToast("Đã sao chép địa chỉ IP.");
+    }
+
+    function resetId() {
+      getBrowserId(true);
+      renderDeviceInfo();
+      setToast("Đã tạo ID trình duyệt mới.");
+    }
+
+    renderDeviceInfo();
+    refreshIp();
+  </script>
+</body>
+</html>
