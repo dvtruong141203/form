@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Cập nhật Sheet ID</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: #f3f4f6;
+      padding: 20px;
+      color: #111827;
+    }
+
+    .card {
+      width: 100%;
+      max-width: 480px;
+      background: #ffffff;
+      border-radius: 14px;
+      padding: 28px;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.08);
+      border: 1px solid #e5e7eb;
+    }
+
+    h1 {
+      margin: 0 0 8px;
+      font-size: 20px;
+      font-weight: 700;
+    }
+
+    p.desc {
+      margin: 0 0 20px;
+      font-size: 14px;
+      color: #6b7280;
+      line-height: 1.5;
+    }
+
+    .form-group {
+      margin-bottom: 16px;
+    }
+
+    label {
+      display: block;
+      font-size: 13px;
+      font-weight: 600;
+      margin-bottom: 6px;
+      color: #374151;
+    }
+
+    input[type="text"] {
+      width: 100%;
+      padding: 11px 13px;
+      border: 1px solid #d1d5db;
+      border-radius: 8px;
+      font-size: 14px;
+      outline: none;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+
+    input[type="text"]:focus {
+      border-color: #2563eb;
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.15);
+    }
+
+    .hint {
+      margin-top: 6px;
+      font-size: 12px;
+      color: #6b7280;
+    }
+
+    .preview-id {
+      margin-top: 8px;
+      padding: 8px 10px;
+      background: #f9fafb;
+      border: 1px dashed #d1d5db;
+      border-radius: 8px;
+      font-size: 12.5px;
+      color: #374151;
+      word-break: break-all;
+    }
+
+    .preview-id span {
+      font-weight: 600;
+      color: #111827;
+    }
+
+    button {
+      width: 100%;
+      padding: 12px 16px;
+      border: none;
+      border-radius: 8px;
+      background: #2563eb;
+      color: #ffffff;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.2s, opacity 0.2s;
+    }
+
+    button:hover:not(:disabled) {
+      background: #1d4ed8;
+    }
+
+    button:disabled {
+      opacity: 0.65;
+      cursor: not-allowed;
+    }
+
+    .result {
+      margin-top: 18px;
+      padding: 12px 14px;
+      border-radius: 8px;
+      font-size: 13px;
+      line-height: 1.5;
+      display: none;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    .result.success {
+      display: block;
+      background: #ecfdf5;
+      color: #065f46;
+      border: 1px solid #a7f3d0;
+    }
+
+    .result.error {
+      display: block;
+      background: #fef2f2;
+      color: #991b1b;
+      border: 1px solid #fecaca;
+    }
+
+    .result.info {
+      display: block;
+      background: #eff6ff;
+      color: #1e40af;
+      border: 1px solid #bfdbfe;
+    }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h1>Cập nhật Sheet ID</h1>
+    <p class="desc">Dán URL Google Sheet hoặc nhập trực tiếp Sheet ID để gửi đến Apps Script.</p>
+
+    <form id="sheetForm">
+      <div class="form-group">
+        <label for="sheetInput">URL hoặc Sheet ID</label>
+        <input
+          type="text"
+          id="sheetInput"
+          placeholder="Ví dụ: https://docs.google.com/spreadsheets/d/1AbCDef.../edit hoặc ID"
+          required
+        />
+        <div class="hint">Tự động nhận diện ID nếu bạn dán link Google Sheet đầy đủ.</div>
+        <div class="preview-id">
+          Sheet ID sẽ gửi: <span id="extractedId">(chưa có)</span>
+        </div>
+      </div>
+
+      <button type="submit" id="submitBtn">Gửi cập nhật</button>
+    </form>
+
+    <div id="resultBox" class="result"></div>
+  </div>
+
+  <script>
+    const API_URL = "https://script.google.com/macros/s/AKfycbyj2hfIWDt3B-Yimfxg6KEdGhv-yO796p5BBeAs66PlBTo8wUeMbQvTMiS71QGN1k6e5g/exec";
+    const API_KEY = "DINH_TRUONG_2K3";
+    const ACTION = "set_sheet_id";
+
+    const sheetInput = document.getElementById("sheetInput");
+    const extractedIdEl = document.getElementById("extractedId");
+    const submitBtn = document.getElementById("submitBtn");
+    const resultBox = document.getElementById("resultBox");
+    const form = document.getElementById("sheetForm");
+
+    /**
+     * Trích xuất Sheet ID từ URL Google Sheet hoặc giữ nguyên nếu người dùng nhập sẵn ID
+     */
+    function extractSheetId(rawValue) {
+      const value = rawValue.trim();
+      if (!value) return "";
+
+      // Khớp mẫu URL: https://docs.google.com/spreadsheets/d/<SHEET_ID>/...
+      const urlMatch = value.match(/\/spreadsheets\/d\/([a-zA-Z0-9-_]+)/);
+      if (urlMatch && urlMatch[1]) {
+        return urlMatch[1];
+      }
+
+      // Trường hợp link có query ?id=<SHEET_ID>
+      try {
+        const parsedUrl = new URL(value);
+        const queryId = parsedUrl.searchParams.get("id");
+        if (queryId) return queryId.trim();
+      } catch (_) {
+        // Không phải URL hợp lệ -> coi như người dùng đang nhập trực tiếp Sheet ID
+      }
+
+      return value;
+    }
+
+    function showResult(type, message) {
+      resultBox.className = `result ${type}`;
+      resultBox.textContent = message;
+    }
+
+    sheetInput.addEventListener("input", () => {
+      const id = extractSheetId(sheetInput.value);
+      extractedIdEl.textContent = id || "(chưa có)";
+    });
+
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+
+      const sheetId = extractSheetId(sheetInput.value);
+      if (!sheetId) {
+        showResult("error", "Vui lòng nhập URL hoặc Sheet ID hợp lệ.");
+        return;
+      }
+
+      const payload = {
+        api_key: API_KEY,
+        action: ACTION,
+        sheet_id: sheetId
+      };
+
+      submitBtn.disabled = true;
+      submitBtn.textContent = "Đang gửi...";
+      showResult("info", "Đang gửi dữ liệu đến Google Apps Script...");
+
+      try {
+        // Dùng text/plain để tránh preflight CORS phức tạp khi gọi Google Apps Script Web App
+        const response = await fetch(API_URL, {
+          method: "POST",
+          headers: {
+            "Content-Type": "text/plain;charset=utf-8"
+          },
+          body: JSON.stringify(payload)
+        });
+
+        const rawText = await response.text();
+        let parsedData = rawText;
+
+        try {
+          parsedData = JSON.parse(rawText);
+        } catch (_) {
+          // Giữ nguyên rawText nếu server trả về plain text/HTML
+        }
+
+        if (!response.ok) {
+          throw new Error(`HTTP ${response.status}: ${typeof parsedData === "string" ? parsedData : JSON.stringify(parsedData)}`);
+        }
+
+        const formattedResponse =
+          typeof parsedData === "object"
+            ? JSON.stringify(parsedData, null, 2)
+            : parsedData;
+
+        showResult("success", `Gửi thành công!\n\nPayload đã gửi:\n${JSON.stringify(payload, null, 2)}\n\nPhản hồi từ server:\n${formattedResponse}`);
+      } catch (error) {
+        showResult(
+          "error",
+          `Gửi thất bại: ${error.message}\n\nGợi ý kiểm tra:\n1. Apps Script đã Deploy dưới dạng Web App và chọn "Who has access: Anyone".\n2. Hàm doPost(e) trong Apps Script xử lý JSON từ e.postData.contents.`
+        );
+      } finally {
+        submitBtn.disabled = false;
+        submitBtn.textContent = "Gửi cập nhật";
+      }
+    });
+  </script>
+</body>
+</html>
