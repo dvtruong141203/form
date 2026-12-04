@@ -3,280 +3,384 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Cập nhật Sheet ID</title>
+  <title>Quản lý Google Sheets API</title>
   <style>
-    * {
-      box-sizing: border-box;
-      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body { margin: 0; padding: 20px; background: #f4f6f9; color: #1f2937; }
+    .container { max-width: 1180px; margin: 0 auto; display: grid; gap: 16px; }
+    .card { background: #fff; border-radius: 10px; padding: 16px; box-shadow: 0 1px 4px rgba(0,0,0,0.08); }
+    h1 { margin: 0 0 4px; font-size: 20px; }
+    h2 { margin: 0 0 12px; font-size: 15px; border-bottom: 1px solid #e5e7eb; padding-bottom: 8px; }
+    .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 10px; }
+    .cols-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 10px;
+      margin-bottom: 10px;
     }
-
-    body {
-      margin: 0;
-      min-height: 100vh;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      background: #f3f4f6;
-      padding: 20px;
-      color: #111827;
+    .col-box { display: flex; flex-direction: column; gap: 4px; }
+    .col-box label { font-size: 12px; font-weight: 700; color: #374151; }
+    input, select {
+      padding: 8px 10px; border: 1px solid #d1d5db; border-radius: 6px;
+      font-size: 13px; background: #fff; width: 100%;
     }
-
-    .card {
-      width: 100%;
-      max-width: 480px;
-      background: #ffffff;
-      border-radius: 14px;
-      padding: 28px;
-      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.08);
-      border: 1px solid #e5e7eb;
-    }
-
-    h1 {
-      margin: 0 0 8px;
-      font-size: 20px;
-      font-weight: 700;
-    }
-
-    p.desc {
-      margin: 0 0 20px;
-      font-size: 14px;
-      color: #6b7280;
-      line-height: 1.5;
-    }
-
-    .form-group {
-      margin-bottom: 16px;
-    }
-
-    label {
-      display: block;
-      font-size: 13px;
-      font-weight: 600;
-      margin-bottom: 6px;
-      color: #374151;
-    }
-
-    input[type="text"] {
-      width: 100%;
-      padding: 11px 13px;
-      border: 1px solid #d1d5db;
-      border-radius: 8px;
-      font-size: 14px;
-      outline: none;
-      transition: border-color 0.2s, box-shadow 0.2s;
-    }
-
-    input[type="text"]:focus {
-      border-color: #2563eb;
-      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.15);
-    }
-
-    .hint {
-      margin-top: 6px;
-      font-size: 12px;
-      color: #6b7280;
-    }
-
-    .preview-id {
-      margin-top: 8px;
-      padding: 8px 10px;
-      background: #f9fafb;
-      border: 1px dashed #d1d5db;
-      border-radius: 8px;
-      font-size: 12.5px;
-      color: #374151;
-      word-break: break-all;
-    }
-
-    .preview-id span {
-      font-weight: 600;
-      color: #111827;
-    }
-
+    .row input, .row select { width: auto; }
     button {
-      width: 100%;
-      padding: 12px 16px;
-      border: none;
-      border-radius: 8px;
-      background: #2563eb;
-      color: #ffffff;
-      font-size: 14px;
-      font-weight: 600;
-      cursor: pointer;
-      transition: background 0.2s, opacity 0.2s;
+      padding: 8px 12px; border: 0; border-radius: 6px; cursor: pointer;
+      font-size: 13px; font-weight: 600; background: #2563eb; color: #fff;
     }
-
-    button:hover:not(:disabled) {
-      background: #1d4ed8;
+    button:hover { background: #1d4ed8; }
+    button.secondary { background: #4b5563; }
+    button.secondary:hover { background: #374151; }
+    button.danger { background: #dc2626; }
+    button.danger:hover { background: #b91c1c; }
+    button.success { background: #059669; }
+    button.success:hover { background: #047857; }
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 16px; }
+    .status-bar { font-size: 13px; padding: 8px 12px; border-radius: 6px; background: #eff6ff; color: #1e40af; }
+    .status-bar.error { background: #fef2f2; color: #991b1b; }
+    .batch-item {
+      border: 1px solid #e5e7eb; border-radius: 8px; padding: 10px;
+      margin-bottom: 10px; background: #fafafa;
     }
-
-    button:disabled {
-      opacity: 0.65;
-      cursor: not-allowed;
+    .batch-header {
+      display: flex; justify-content: space-between; align-items: center;
+      margin-bottom: 8px; font-size: 12px; font-weight: 700; color: #4b5563;
     }
-
-    .result {
-      margin-top: 18px;
-      padding: 12px 14px;
-      border-radius: 8px;
-      font-size: 13px;
-      line-height: 1.5;
-      display: none;
-      white-space: pre-wrap;
-      word-break: break-word;
+    .table-wrap { overflow-x: auto; max-height: 360px; overflow-y: auto; border: 1px solid #e5e7eb; border-radius: 6px; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { border: 1px solid #e5e7eb; padding: 7px 10px; text-align: left; white-space: nowrap; }
+    th { background: #f9fafb; position: sticky; top: 0; }
+    pre {
+      margin: 0; background: #111827; color: #e5e7eb; padding: 12px;
+      border-radius: 6px; font-size: 12px; max-height: 320px; overflow: auto;
     }
-
-    .result.success {
-      display: block;
-      background: #ecfdf5;
-      color: #065f46;
-      border: 1px solid #a7f3d0;
-    }
-
-    .result.error {
-      display: block;
-      background: #fef2f2;
-      color: #991b1b;
-      border: 1px solid #fecaca;
-    }
-
-    .result.info {
-      display: block;
-      background: #eff6ff;
-      color: #1e40af;
-      border: 1px solid #bfdbfe;
-    }
+    .muted { font-size: 12px; color: #6b7280; }
   </style>
 </head>
 <body>
-  <div class="card">
-    <h1>Cập nhật Sheet ID</h1>
-    <p class="desc">Dán URL Google Sheet hoặc nhập trực tiếp Sheet ID để gửi đến Apps Script.</p>
+  <div class="container">
+    <div class="card">
+      <h1>Bảng điều khiển Google Sheets API</h1>
+      <div class="muted">Lưu 1 <code>sheet_id</code> bền vững đến khi đổi · Không cache · Mặc định nhận <code>all_data</code></div>
+      <div id="statusBar" class="status-bar" style="margin-top: 10px;">Sẵn sàng</div>
+    </div>
 
-    <form id="sheetForm">
-      <div class="form-group">
-        <label for="sheetInput">URL hoặc Sheet ID</label>
-        <input
-          type="text"
-          id="sheetInput"
-          placeholder="Ví dụ: https://docs.google.com/spreadsheets/d/1AbCDef.../edit hoặc ID"
-          required
-        />
-        <div class="hint">Tự động nhận diện ID nếu bạn dán link Google Sheet đầy đủ.</div>
-        <div class="preview-id">
-          Sheet ID sẽ gửi: <span id="extractedId">(chưa có)</span>
+    <!-- 1. QUẢN LÝ SHEET_ID -->
+    <div class="card">
+      <h2>1. Quản lý Sheet ID trên bộ nhớ Apps Script</h2>
+      <div class="row">
+        <input id="sheetIdInput" type="text" style="flex: 1; min-width: 260px;" placeholder="Dán Sheet ID hoặc Link Google Sheets..." />
+        <button class="success" onclick="handleSetSheetId()">Lưu Sheet ID</button>
+        <button class="secondary" onclick="handleGetSheetId()">Xem ID đang lưu</button>
+        <button class="danger" onclick="handleClearSheetId()">Xóa ID lưu</button>
+      </div>
+      <div class="muted">Lưu 1 lần và giữ nguyên cho đến khi bấm Lưu ID mới hoặc Xóa ID lưu. Các lệnh khác không cần gửi Sheet ID.</div>
+    </div>
+
+    <!-- 2. ĐỌC DỮ LIỆU & KIỂM TRA -->
+    <div class="grid-2">
+      <div class="card">
+        <h2>2. Đọc dữ liệu (get / get_multiple)</h2>
+        <div class="row">
+          <input id="sheetNameInput" type="text" value="DonHang" placeholder="Tên sheet (vd: DonHang)" />
+          <button onclick="handleGet()">Đọc 1 sheet</button>
+        </div>
+        <div class="row">
+          <input id="multiSheetsInput" type="text" style="flex: 1;" value="DonHang, KhachHang" placeholder="Nhiều sheet, cách nhau dấu phẩy" />
+          <button class="secondary" onclick="handleGetMultiple()">Đọc nhiều sheet</button>
         </div>
       </div>
 
-      <button type="submit" id="submitBtn">Gửi cập nhật</button>
-    </form>
+      <div class="card">
+        <h2>3. Tìm kiếm / Kiểm tra (check)</h2>
+        <div class="row">
+          <select id="checkColInput">
+            <option value="A">Cột A</option>
+            <option value="B">Cột B</option>
+            <option value="C" selected>Cột C</option>
+            <option value="D">Cột D</option>
+            <option value="E">Cột E</option>
+            <option value="F">Cột F</option>
+          </select>
+          <input id="checkValInput" type="text" style="flex: 1;" placeholder="Giá trị cần tìm..." />
+          <button onclick="handleCheck()">Kiểm tra</button>
+        </div>
+      </div>
+    </div>
 
-    <div id="resultBox" class="result"></div>
+    <!-- 4. THÊM 1 HOẶC NHIỀU DÒNG CÙNG DẠNG -->
+    <div class="card">
+      <h2>4. Thêm dữ liệu — 1 dòng hoặc nhiều dòng cùng dạng (add / add_id)</h2>
+      <div class="muted" style="margin-bottom: 8px;">
+        Nhập trực tiếp vào các ô cột. Khi gửi <code>add_id</code>, hệ thống tự tạo ID (cột A) và thời gian (cột B) nên tự bỏ qua A, B.
+      </div>
+
+      <div id="rowsContainer"></div>
+
+      <div class="row" style="margin-top: 8px;">
+        <button class="secondary" onclick="addRowBlock()">+ Thêm dòng</button>
+        <button class="success" onclick="handleAdd()">Gửi thêm thường (add)</button>
+        <button onclick="handleAddId()">Gửi thêm tự tạo ID (add_id)</button>
+      </div>
+    </div>
+
+    <!-- 5. SỬA & XÓA -->
+    <div class="grid-2">
+      <div class="card">
+        <h2>5. Sửa dữ liệu (edit)</h2>
+        <div class="row">
+          <select id="editTargetType">
+            <option value="id">Theo ID (cột A)</option>
+            <option value="row">Theo số hàng (row)</option>
+          </select>
+          <input id="editTargetValue" type="text" style="flex: 1;" placeholder="Nhập ID hoặc số hàng (vd: 2)" />
+        </div>
+
+        <div class="cols-grid">
+          <div class="col-box"><label>Cột A</label><input type="text" data-edit-col="A" placeholder="Cột A" /></div>
+          <div class="col-box"><label>Cột B</label><input type="text" data-edit-col="B" placeholder="Cột B" /></div>
+          <div class="col-box"><label>Cột C</label><input type="text" data-edit-col="C" placeholder="Cột C" /></div>
+          <div class="col-box"><label>Cột D</label><input type="text" data-edit-col="D" placeholder="Cột D" /></div>
+          <div class="col-box"><label>Cột E</label><input type="text" data-edit-col="E" placeholder="Cột E" /></div>
+          <div class="col-box"><label>Cột F</label><input type="text" data-edit-col="F" placeholder="Cột F" /></div>
+        </div>
+
+        <button class="success" onclick="handleEdit()">Lưu sửa</button>
+      </div>
+
+      <div class="card">
+        <h2>6. Xóa dữ liệu (delete)</h2>
+        <div class="row">
+          <select id="delTargetType">
+            <option value="id">Theo ID (cột A)</option>
+            <option value="row">Theo số hàng (row)</option>
+          </select>
+          <input id="delTargetValue" type="text" style="flex: 1;" placeholder="Nhập ID hoặc số hàng (vd: 2)" />
+          <button class="danger" onclick="handleDelete()">Xóa dòng</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 7. BẢNG DỮ LIỆU TỪ all_data -->
+    <div class="card">
+      <h2>7. Toàn bộ dữ liệu bảng (all_data)</h2>
+      <div id="tableContainer" class="table-wrap">
+        <div class="muted" style="padding: 12px;">Chưa có dữ liệu bảng để hiển thị.</div>
+      </div>
+    </div>
+
+    <!-- 8. CHI TIẾT GỬI ĐI & PHẢN HỒI -->
+    <div class="grid-2">
+      <div class="card">
+        <h2>8A. Chi tiết gửi đi (Request)</h2>
+        <pre id="requestOutput">{}</pre>
+      </div>
+
+      <div class="card">
+        <h2>8B. Chi tiết phản hồi (Response)</h2>
+        <pre id="jsonOutput">{}</pre>
+      </div>
+    </div>
   </div>
 
   <script>
-    const API_URL = "https://script.google.com/macros/s/AKfycbyj2hfIWDt3B-Yimfxg6KEdGhv-yO796p5BBeAs66PlBTo8wUeMbQvTMiS71QGN1k6e5g/exec";
+    const API_URL = "https://script.google.com/macros/s/AKfycbzgeZU6ik9YDR8_dmP8cqsjlWOVyW-lX9J_mMGVONdSZnzhr_tj7UoRlKJTMz-TQYSYfg/exec";
     const API_KEY = "DINH_TRUONG_2K3";
-    const ACTION = "set_sheet_id";
 
-    const sheetInput = document.getElementById("sheetInput");
-    const extractedIdEl = document.getElementById("extractedId");
-    const submitBtn = document.getElementById("submitBtn");
-    const resultBox = document.getElementById("resultBox");
-    const form = document.getElementById("sheetForm");
+    async function postApi(bodyObj) {
+      const payload = { api_key: API_KEY, ...bodyObj };
+      document.getElementById("requestOutput").textContent = JSON.stringify(payload, null, 2);
 
-    /**
-     * Trích xuất Sheet ID từ URL Google Sheet hoặc giữ nguyên nếu người dùng nhập sẵn ID
-     */
-    function extractSheetId(rawValue) {
-      const value = rawValue.trim();
-      if (!value) return "";
-
-      // Khớp mẫu URL: https://docs.google.com/spreadsheets/d/<SHEET_ID>/...
-      const urlMatch = value.match(/\/spreadsheets\/d\/([a-zA-Z0-9-_]+)/);
-      if (urlMatch && urlMatch[1]) {
-        return urlMatch[1];
-      }
-
-      // Trường hợp link có query ?id=<SHEET_ID>
-      try {
-        const parsedUrl = new URL(value);
-        const queryId = parsedUrl.searchParams.get("id");
-        if (queryId) return queryId.trim();
-      } catch (_) {
-        // Không phải URL hợp lệ -> coi như người dùng đang nhập trực tiếp Sheet ID
-      }
-
-      return value;
+      const res = await fetch(API_URL, {
+        method: "POST",
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: JSON.stringify(payload),
+        redirect: "follow"
+      });
+      if (!res.ok) throw new Error(`Lỗi HTTP ${res.status}`);
+      const data = await res.json();
+      if (data.status === "error") throw new Error(data.message || "Lỗi API");
+      return data;
     }
 
-    function showResult(type, message) {
-      resultBox.className = `result ${type}`;
-      resultBox.textContent = message;
+    // --- Khối ô nhập dòng ---
+    const COLS = ["A", "B", "C", "D", "E", "F"];
+    let rowCounter = 0;
+
+    function addRowBlock(defaults = {}) {
+      rowCounter++;
+      const idx = rowCounter;
+      const container = document.getElementById("rowsContainer");
+      const div = document.createElement("div");
+      div.className = "batch-item";
+
+      const inputsHtml = COLS.map((col) => `
+        <div class="col-box">
+          <label>Cột ${col}</label>
+          <input type="text" data-col="${col}" value="${escapeHtml(defaults[col] ?? "")}" placeholder="Cột ${col}" />
+        </div>
+      `).join("");
+
+      div.innerHTML = `
+        <div class="batch-header">
+          <span>Dòng #${idx}</span>
+          <button type="button" class="danger" style="padding:4px 8px;font-size:11px;" onclick="removeRowBlock(this)">Xóa ô dòng</button>
+        </div>
+        <div class="cols-grid">${inputsHtml}</div>
+      `;
+      container.appendChild(div);
     }
 
-    sheetInput.addEventListener("input", () => {
-      const id = extractSheetId(sheetInput.value);
-      extractedIdEl.textContent = id || "(chưa có)";
-    });
+    function removeRowBlock(btn) {
+      const blocks = document.querySelectorAll("#rowsContainer .batch-item");
+      if (blocks.length <= 1) return;
+      btn.closest(".batch-item").remove();
+    }
 
-    form.addEventListener("submit", async (e) => {
-      e.preventDefault();
+    function collectRowsPayload(skipAB = false) {
+      const blocks = Array.from(document.querySelectorAll("#rowsContainer .batch-item"));
+      const rows = [];
 
-      const sheetId = extractSheetId(sheetInput.value);
-      if (!sheetId) {
-        showResult("error", "Vui lòng nhập URL hoặc Sheet ID hợp lệ.");
+      for (const block of blocks) {
+        const obj = {};
+        let hasValue = false;
+        for (const input of block.querySelectorAll("input[data-col]")) {
+          const col = input.dataset.col;
+          if (skipAB && (col === "A" || col === "B")) continue;
+          const val = input.value;
+          if (val !== "") {
+            obj[col] = val;
+            hasValue = true;
+          }
+        }
+        if (hasValue || skipAB) rows.push(obj);
+      }
+
+      return rows.length === 1 ? rows[0] : { data: rows };
+    }
+
+    addRowBlock({ C: "Nguyễn Văn A", D: "500000", E: "Chờ xử lý" });
+
+    // --- UI Helpers ---
+    const getSheetName = () => document.getElementById("sheetNameInput").value.trim();
+
+    function setStatus(msg, isError = false) {
+      const el = document.getElementById("statusBar");
+      el.textContent = msg;
+      el.className = isError ? "status-bar error" : "status-bar";
+    }
+
+    function renderAllData(result) {
+      document.getElementById("jsonOutput").textContent = JSON.stringify(result, null, 2);
+      const container = document.getElementById("tableContainer");
+
+      const allData = result.all_data || {};
+      const sheetKeys = Object.keys(allData);
+      const rows = sheetKeys.length > 0
+        ? (allData[getSheetName()] || allData[sheetKeys[0]] || [])
+        : (result.matched_data || []);
+
+      if (!Array.isArray(rows) || rows.length === 0) {
+        container.innerHTML = '<div class="muted" style="padding:12px;">Bảng trống.</div>';
         return;
       }
 
-      const payload = {
-        api_key: API_KEY,
-        action: ACTION,
-        sheet_id: sheetId
-      };
+      const headers = Array.from(
+        rows.reduce((set, r) => {
+          Object.keys(r).forEach((k) => set.add(k));
+          return set;
+        }, new Set())
+      );
 
-      submitBtn.disabled = true;
-      submitBtn.textContent = "Đang gửi...";
-      showResult("info", "Đang gửi dữ liệu đến Google Apps Script...");
+      const thead = "<tr>" + headers.map((h) => `<th>${escapeHtml(h)}</th>`).join("") + "</tr>";
+      const tbody = rows.map((r) =>
+        "<tr>" + headers.map((h) => `<td>${escapeHtml(r[h] ?? "")}</td>`).join("") + "</tr>"
+      ).join("");
 
+      container.innerHTML = `<table><thead>${thead}</thead><tbody>${tbody}</tbody></table>`;
+    }
+
+    function escapeHtml(val) {
+      return String(val)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    async function runAction(fn) {
+      setStatus("Đang xử lý...");
       try {
-        // Dùng text/plain để tránh preflight CORS phức tạp khi gọi Google Apps Script Web App
-        const response = await fetch(API_URL, {
-          method: "POST",
-          headers: {
-            "Content-Type": "text/plain;charset=utf-8"
-          },
-          body: JSON.stringify(payload)
-        });
-
-        const rawText = await response.text();
-        let parsedData = rawText;
-
-        try {
-          parsedData = JSON.parse(rawText);
-        } catch (_) {
-          // Giữ nguyên rawText nếu server trả về plain text/HTML
-        }
-
-        if (!response.ok) {
-          throw new Error(`HTTP ${response.status}: ${typeof parsedData === "string" ? parsedData : JSON.stringify(parsedData)}`);
-        }
-
-        const formattedResponse =
-          typeof parsedData === "object"
-            ? JSON.stringify(parsedData, null, 2)
-            : parsedData;
-
-        showResult("success", `Gửi thành công!\n\nPayload đã gửi:\n${JSON.stringify(payload, null, 2)}\n\nPhản hồi từ server:\n${formattedResponse}`);
-      } catch (error) {
-        showResult(
-          "error",
-          `Gửi thất bại: ${error.message}\n\nGợi ý kiểm tra:\n1. Apps Script đã Deploy dưới dạng Web App và chọn "Who has access: Anyone".\n2. Hàm doPost(e) trong Apps Script xử lý JSON từ e.postData.contents.`
-        );
-      } finally {
-        submitBtn.disabled = false;
-        submitBtn.textContent = "Gửi cập nhật";
+        const res = await fn();
+        setStatus(res.message || "Thành công", false);
+        renderAllData(res);
+      } catch (err) {
+        setStatus(err.message || "Có lỗi xảy ra", true);
+        document.getElementById("jsonOutput").textContent = JSON.stringify({ status: "error", message: err.message }, null, 2);
       }
+    }
+
+    // --- Handlers ---
+    const handleSetSheetId = () => runAction(async () => {
+      const sheet_id = document.getElementById("sheetIdInput").value.trim();
+      const res = await postApi({ action: "set_sheet_id", sheet_id });
+      document.getElementById("sheetIdInput").value = res.sheet_id || sheet_id;
+      return res;
+    });
+
+    const handleGetSheetId = () => runAction(async () => {
+      const res = await postApi({ action: "get_sheet_id" });
+      if (res.sheet_id) document.getElementById("sheetIdInput").value = res.sheet_id;
+      return res;
+    });
+
+    const handleClearSheetId = () => runAction(async () => {
+      const res = await postApi({ action: "clear_sheet_id" });
+      document.getElementById("sheetIdInput").value = "";
+      return res;
+    });
+
+    const handleGet = () => runAction(() => postApi({ action: "get", sheet: getSheetName() }));
+
+    const handleGetMultiple = () => runAction(() => {
+      const sheets = document.getElementById("multiSheetsInput").value
+        .split(",")
+        .map((s) => s.trim())
+        .filter(Boolean);
+      return postApi({ action: "get_multiple", sheets });
+    });
+
+    const handleCheck = () => runAction(() => {
+      const col = document.getElementById("checkColInput").value;
+      const val = document.getElementById("checkValInput").value;
+      return postApi({ action: "check", sheet: getSheetName(), [col]: val });
+    });
+
+    const handleAdd = () => runAction(() =>
+      postApi({ action: "add", sheet: getSheetName(), ...collectRowsPayload(false) })
+    );
+
+    const handleAddId = () => runAction(() =>
+      postApi({ action: "add_id", sheet: getSheetName(), ...collectRowsPayload(true) })
+    );
+
+    const handleEdit = () => runAction(() => {
+      const type = document.getElementById("editTargetType").value;
+      const val = document.getElementById("editTargetValue").value.trim();
+      const fields = {};
+      document.querySelectorAll("input[data-edit-col]").forEach((inp) => {
+        if (inp.value !== "") fields[inp.dataset.editCol] = inp.value;
+      });
+      const target = type === "row" ? { row: Number(val) } : { id: val };
+      return postApi({ action: "edit", sheet: getSheetName(), ...target, ...fields });
+    });
+
+    const handleDelete = () => runAction(() => {
+      const type = document.getElementById("delTargetType").value;
+      const val = document.getElementById("delTargetValue").value.trim();
+      const target = type === "row" ? { row: Number(val) } : { id: val };
+      return postApi({ action: "delete", sheet: getSheetName(), ...target });
     });
   </script>
 </body>
